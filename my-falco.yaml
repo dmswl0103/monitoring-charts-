@@ -1,0 +1,10 @@
+falcosidekick:
+  enabled: true
+  config:
+    loki:
+      hostport: "http://loki-gateway.logging.svc.cluster.local:80"
+  webui:
+    enabled: false
+
+driver:
+  kind: modern_ebp
