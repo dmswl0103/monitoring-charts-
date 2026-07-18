@@ -1,0 +1,27 @@
+tempo:
+  # SingleBinary가 기본 배포 모드입니다 (deploymentMode 설정 자체가 없음, 기본이 monolithic)
+  storage:
+    trace:
+      backend: local
+      local:
+        path: /var/tempo/traces
+
+  # 애플리케이션/OTel Collector가 트레이스를 보낼 때 쓰는 프로토콜 포트 열기
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+
+persistence:
+  enabled: false   # 로컬 실습용, 재시작하면 트레이스 데이터는 날아감
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi

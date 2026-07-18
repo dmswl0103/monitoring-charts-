@@ -1,0 +1,70 @@
+mode: deployment
+
+image:
+  repository: otel/opentelemetry-collector-contrib
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
+
+config:
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+
+  processors:
+    batch: {}
+
+  exporters:
+    # 트레이스 -> Tempo
+    otlphttp/tempo:
+      endpoint: http://tempo.monitoring.svc.cluster.local:4318
+      tls:
+        insecure: true
+
+    # 메트릭 -> Mimir (Prometheus remote-write 프로토콜 사용)
+    prometheusremotewrite:
+      endpoint: http://mimir.monitoring.svc.cluster.local:9009/api/v1/push
+      tls:
+        insecure: true
+
+    # 로그 -> Loki (OTLP 네이티브 엔드포인트로 전송)
+    otlphttp/loki:
+      endpoint: http://loki-gateway.logging.svc.cluster.local:80/otlp
+      tls:
+        insecure: true
+
+  extensions:
+    health_check:
+      endpoint: 0.0.0.0:13133
+
+  service:
+    extensions: [health_check]
+    pipelines:
+      traces:
+        receivers: [otlp]
+        processors: [batch]
+        exporters: [otlphttp/tempo]
+      metrics:
+        receivers: [otlp]
+        processors: [batch]
+        exporters: [prometheusremotewrite]
+      logs:
+        receivers: [otlp]
+        processors: [batch]
+        exporters: [otlphttp/loki]
+  
+ports:
+  health-check:
+    enabled: true
+    containerPort: 13133
+    servicePort: 13133
+    protocol: TCP
